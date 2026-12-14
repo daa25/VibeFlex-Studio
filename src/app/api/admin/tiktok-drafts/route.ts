@@ -98,9 +98,35 @@ export async function GET(req: NextRequest) {
         const bp = id(q.get("blueprint"));
         const pp = id(q.get("provider"));
         if (!bp || !pp) break;
-        return NextResponse.json(
-          await call("GET", `/catalog/blueprints/${bp}/print_providers/${pp}/variants.json?show-out-of-stock=0`)
-        );
+        const r = await call("GET", `/catalog/blueprints/${bp}/print_providers/${pp}/variants.json?show-out-of-stock=0`);
+        const variants = ((r.data as any)?.variants ?? []) as any[];
+        return NextResponse.json({
+          status: r.status,
+          placeholders: variants[0]?.placeholders ?? [],
+          variants: variants.map((v) => [v.id, v.options?.color, v.options?.size]),
+        });
+      }
+
+      case "products": {
+        const shop = id(q.get("shop"));
+        if (!shop) break;
+        const page = id(q.get("page")) ?? "1";
+        const r = await call("GET", `/shops/${shop}/products.json?limit=50&page=${page}`);
+        const d = r.data as any;
+        return NextResponse.json({
+          status: r.status,
+          total: d?.total,
+          last_page: d?.last_page,
+          products: ((d?.data ?? []) as any[]).map((p) => ({
+            id: p.id,
+            title: p.title,
+            visible: p.visible,
+            locked: p.is_locked,
+            blueprint: p.blueprint_id,
+            created: p.created_at,
+            external: p.external?.id ?? null,
+          })),
+        });
       }
 
       case "upload_art": {
@@ -150,7 +176,31 @@ export async function GET(req: NextRequest) {
         const shop = id(q.get("shop"));
         const product = id(q.get("product"));
         if (!shop || !product) break;
-        return NextResponse.json(await call("GET", `/shops/${shop}/products/${product}.json`));
+        const r = await call("GET", `/shops/${shop}/products/${product}.json`);
+        const d = r.data as any;
+        if (q.get("full") === "1" || r.status !== 200) return NextResponse.json(r);
+        return NextResponse.json({
+          status: r.status,
+          id: d.id,
+          title: d.title,
+          visible: d.visible,
+          blueprint: d.blueprint_id,
+          provider: d.print_provider_id,
+          print_areas: (d.print_areas ?? []).map((a: any) => ({
+            variant_count: a.variant_ids?.length,
+            placeholders: a.placeholders,
+          })),
+          variants: (d.variants ?? [])
+            .filter((v: any) => v.is_enabled)
+            .map((v: any) => [v.id, v.title, v.price, v.cost]),
+          images: (d.images ?? []).map((i: any) => ({
+            src: i.src,
+            variants: i.variant_ids?.length,
+            first_variant: i.variant_ids?.[0],
+            position: i.position,
+            is_default: i.is_default,
+          })),
+        });
       }
 
       case "mockup": {
