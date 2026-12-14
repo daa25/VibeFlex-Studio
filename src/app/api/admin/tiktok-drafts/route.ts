@@ -179,7 +179,18 @@ export async function GET(req: NextRequest) {
         const shop = id(q.get("shop"));
         const product = id(q.get("product"));
         if (!shop || !product) break;
-        const r = await call("PUT", `/shops/${shop}/products/${product}.json`, decodeSpec(q.get("spec")));
+        const body = decodeSpec(q.get("spec")) as any;
+        // Printify wants every variant of the product (enabled or not) listed in
+        // print_areas, so add the ones the spec leaves out to the first area.
+        if (Array.isArray(body.print_areas) && body.print_areas.length) {
+          const cur = (await call("GET", `/shops/${shop}/products/${product}.json`)).data as any;
+          const listed = new Set(body.print_areas.flatMap((a: any) => a.variant_ids ?? []));
+          const missing = (cur?.variants ?? []).map((v: any) => v.id).filter((v: number) => !listed.has(v));
+          body.print_areas[0].variant_ids = [...body.print_areas[0].variant_ids, ...missing];
+        }
+        delete body.blueprint_id;
+        delete body.print_provider_id;
+        const r = await call("PUT", `/shops/${shop}/products/${product}.json`, body);
         return NextResponse.json(compact(r));
       }
 
