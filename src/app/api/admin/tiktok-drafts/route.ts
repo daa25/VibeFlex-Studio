@@ -1,0 +1,173 @@
+// GET /api/admin/tiktok-drafts — builds UNPUBLISHED Printify draft products for
+// the VibeFlex TikTok Shop rebuild, and returns their mockups for review.
+//
+// Scope is deliberately narrow:
+//  - It can read shops, catalog blueprints/providers/variants and products,
+//    upload the approved artwork files, create draft products and adjust a
+//    draft's placement/prices/images. That is all.
+//  - It never publishes, never deletes, never touches orders.
+//  - Every call needs ?token= matching TIKTOK_DRAFTS_TOKEN (constant-time).
+//
+// Actions:
+//  shops                                  list Printify shops
+//  providers&blueprint=ID                 print providers for a blueprint
+//  variants&blueprint=ID&provider=ID      variants (+placeholders) for a provider
+//  upload_art&file=NAME                   decrypt public/enc/NAME.bin and upload it
+//  create&shop=ID&spec=<base64url JSON>   create one draft product (unpublished)
+//  update&shop=ID&product=ID&spec=...     update an existing draft (no publish)
+//  product&shop=ID&product=ID             read one product
+//  mockup&url=URL                         stream one Printify mockup image
+
+import { NextRequest, NextResponse } from "next/server";
+import { createDecipheriv, createHash, timingSafeEqual } from "node:crypto";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
+const API = "https://api.printify.com/v1";
+const MOCKUP_HOSTS = ["images-api.printify.com", "images.printify.com"];
+
+function authorized(supplied: string | null): boolean {
+  const expected = process.env.TIKTOK_DRAFTS_TOKEN?.trim();
+  if (!expected || !supplied) return false;
+  const a = Buffer.from(supplied);
+  const b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+async function call(method: "GET" | "POST" | "PUT", path: string, body?: unknown) {
+  const key = process.env.PRINTIFY_API_KEY?.trim();
+  if (!key) throw new Error("PRINTIFY_API_KEY is not configured.");
+  const res = await fetch(`${API}${path}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${key}`,
+      "Content-Type": "application/json",
+      "User-Agent": "VibeFlex-Studio",
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const text = await res.text();
+  let data: unknown = text;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    // keep raw text
+  }
+  return { status: res.status, data };
+}
+
+const id = (v: string | null) => (v && /^[A-Za-z0-9]+$/.test(v) ? v : null);
+
+function decodeSpec(raw: string | null): Record<string, unknown> {
+  if (!raw) throw new Error("Missing spec.");
+  const spec = JSON.parse(Buffer.from(raw, "base64url").toString("utf8"));
+  if (typeof spec !== "object" || spec === null) throw new Error("Bad spec.");
+  // Drafts only: strip anything that could publish or make the product visible.
+  for (const k of ["visible", "is_locked", "sales_channel_properties", "external"]) {
+    delete (spec as Record<string, unknown>)[k];
+  }
+  return spec as Record<string, unknown>;
+}
+
+export async function GET(req: NextRequest) {
+  const q = req.nextUrl.searchParams;
+  if (!authorized(q.get("token"))) {
+    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+  }
+
+  try {
+    switch (q.get("action")) {
+      case "shops":
+        return NextResponse.json(await call("GET", "/shops.json"));
+
+      case "blueprint": {
+        const bp = id(q.get("blueprint"));
+        if (!bp) break;
+        return NextResponse.json(await call("GET", `/catalog/blueprints/${bp}.json`));
+      }
+
+      case "providers": {
+        const bp = id(q.get("blueprint"));
+        if (!bp) break;
+        return NextResponse.json(await call("GET", `/catalog/blueprints/${bp}/print_providers.json`));
+      }
+
+      case "variants": {
+        const bp = id(q.get("blueprint"));
+        const pp = id(q.get("provider"));
+        if (!bp || !pp) break;
+        return NextResponse.json(
+          await call("GET", `/catalog/blueprints/${bp}/print_providers/${pp}/variants.json?show-out-of-stock=0`)
+        );
+      }
+
+      case "upload_art": {
+        const file = q.get("file") ?? "";
+        if (!/^[a-z0-9-]+$/.test(file)) break;
+        const encRes = await fetch(new URL(`/enc/${file}.bin`, req.nextUrl.origin));
+        if (!encRes.ok) {
+          return NextResponse.json({ error: `Artwork file not found (${encRes.status}).` }, { status: 404 });
+        }
+        const blob = Buffer.from(await encRes.arrayBuffer());
+        const key = createHash("sha256").update(process.env.TIKTOK_DRAFTS_TOKEN!.trim()).digest();
+        const decipher = createDecipheriv("aes-256-gcm", key, blob.subarray(0, 12));
+        decipher.setAuthTag(blob.subarray(12, 28));
+        const png = Buffer.concat([decipher.update(blob.subarray(28)), decipher.final()]);
+        return NextResponse.json(
+          await call("POST", "/uploads/images.json", { file_name: `${file}.png`, contents: png.toString("base64") })
+        );
+      }
+
+      case "upload_canva": {
+        // Original artwork exported from the owner's own Canva designs.
+        const url = new URL(q.get("url") ?? "");
+        const file = q.get("file") ?? "";
+        if (url.protocol !== "https:" || url.hostname !== "export-download.canva.com") break;
+        if (!/^[a-z0-9-]+$/.test(file)) break;
+        return NextResponse.json(
+          await call("POST", "/uploads/images.json", { file_name: `${file}.png`, url: url.toString() })
+        );
+      }
+
+      case "create": {
+        const shop = id(q.get("shop"));
+        if (!shop) break;
+        return NextResponse.json(await call("POST", `/shops/${shop}/products.json`, decodeSpec(q.get("spec"))));
+      }
+
+      case "update": {
+        const shop = id(q.get("shop"));
+        const product = id(q.get("product"));
+        if (!shop || !product) break;
+        return NextResponse.json(
+          await call("PUT", `/shops/${shop}/products/${product}.json`, decodeSpec(q.get("spec")))
+        );
+      }
+
+      case "product": {
+        const shop = id(q.get("shop"));
+        const product = id(q.get("product"));
+        if (!shop || !product) break;
+        return NextResponse.json(await call("GET", `/shops/${shop}/products/${product}.json`));
+      }
+
+      case "mockup": {
+        const url = new URL(q.get("url") ?? "");
+        if (url.protocol !== "https:" || !MOCKUP_HOSTS.includes(url.hostname)) break;
+        const res = await fetch(url.toString());
+        return new NextResponse(Buffer.from(await res.arrayBuffer()), {
+          status: res.status,
+          headers: { "Content-Type": res.headers.get("content-type") ?? "image/jpeg" },
+        });
+      }
+    }
+    return NextResponse.json({ error: "Bad request." }, { status: 400 });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Unknown error." },
+      { status: 500 }
+    );
+  }
+}
