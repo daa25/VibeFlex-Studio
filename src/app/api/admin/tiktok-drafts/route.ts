@@ -60,6 +60,17 @@ async function call(method: "GET" | "POST" | "PUT", path: string, body?: unknown
 
 const id = (v: string | null) => (v && /^[A-Za-z0-9]+$/.test(v) ? v : null);
 
+// Short summary of a create/update answer: id, title and the default
+// front mockup for each colour, so responses stay small.
+function compact(r: { status: number; data: unknown }) {
+  const d = r.data as any;
+  if (!d || !d.id) return r;
+  const fronts = (d.images ?? [])
+    .filter((im: any) => im.is_default || /camera_label=front$/.test(im.src ?? ""))
+    .map((im: any) => ({ src: im.src, first_variant: im.variant_ids?.[0], is_default: im.is_default }));
+  return { status: r.status, id: d.id, title: d.title, visible: d.visible, fronts };
+}
+
 function decodeSpec(raw: string | null): Record<string, unknown> {
   if (!raw) throw new Error("Missing spec.");
   const spec = JSON.parse(Buffer.from(raw, "base64url").toString("utf8"));
@@ -160,16 +171,16 @@ export async function GET(req: NextRequest) {
       case "create": {
         const shop = id(q.get("shop"));
         if (!shop) break;
-        return NextResponse.json(await call("POST", `/shops/${shop}/products.json`, decodeSpec(q.get("spec"))));
+        const r = await call("POST", `/shops/${shop}/products.json`, decodeSpec(q.get("spec")));
+        return NextResponse.json(compact(r));
       }
 
       case "update": {
         const shop = id(q.get("shop"));
         const product = id(q.get("product"));
         if (!shop || !product) break;
-        return NextResponse.json(
-          await call("PUT", `/shops/${shop}/products/${product}.json`, decodeSpec(q.get("spec")))
-        );
+        const r = await call("PUT", `/shops/${shop}/products/${product}.json`, decodeSpec(q.get("spec")));
+        return NextResponse.json(compact(r));
       }
 
       case "product": {
@@ -207,7 +218,14 @@ export async function GET(req: NextRequest) {
         const url = new URL(q.get("url") ?? "");
         if (url.protocol !== "https:" || !MOCKUP_HOSTS.includes(url.hostname)) break;
         const res = await fetch(url.toString());
-        return new NextResponse(Buffer.from(await res.arrayBuffer()), {
+        const bytes = Buffer.from(await res.arrayBuffer());
+        if (q.get("b64") === "1") {
+          return new NextResponse(bytes.toString("base64"), {
+            status: res.status,
+            headers: { "Content-Type": "text/plain" },
+          });
+        }
+        return new NextResponse(bytes, {
           status: res.status,
           headers: { "Content-Type": res.headers.get("content-type") ?? "image/jpeg" },
         });
