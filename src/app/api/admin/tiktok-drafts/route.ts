@@ -246,6 +246,17 @@ export async function GET(req: NextRequest) {
         const r = await call("GET", `/shops/${shop}/products/${product}.json`);
         const d = r.data as any;
         if (q.get("full") === "1" || r.status !== 200) return NextResponse.json(r);
+        if (q.get("brief") === "1") {
+          // Which color leads the listing: the default variant and the order of front mockups.
+          return NextResponse.json({
+            status: r.status,
+            id: d.id,
+            blueprint: d.blueprint_id,
+            external: d.external?.id ?? null,
+            enabled: (d.variants ?? []).filter((v: any) => v.is_enabled).map((v: any) => [v.id, v.title, v.price, v.is_default ? 1 : 0]),
+            fronts: (d.images ?? []).filter((i: any) => i.position === "front").map((i: any) => [i.mockup_id, i.variant_ids?.[0], i.is_default ? 1 : 0, i.order]),
+          });
+        }
         return NextResponse.json({
           status: r.status,
           id: d.id,
