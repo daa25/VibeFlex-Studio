@@ -67,7 +67,7 @@ function authorized(supplied: string | null): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-async function call(method: "GET" | "POST" | "PUT", path: string, body?: unknown) {
+async function call(method: "GET" | "POST" | "PUT" | "PATCH", path: string, body?: unknown) {
   const key = process.env.PRINTIFY_API_KEY?.trim();
   if (!key) throw new Error("PRINTIFY_API_KEY is not configured.");
   const res = await fetch(`${API}${path}`, {
@@ -294,6 +294,36 @@ export async function GET(req: NextRequest) {
           shipping_template: true,
         });
         return NextResponse.json({ status: r.status, product, data: r.data });
+      }
+
+      case "lead": {
+        // Put one color's mockups first so it becomes the listing's main photo.
+        const product = id(q.get("product"));
+        const lead = Number(q.get("variant"));
+        if (!product || !APPROVED.has(product) || !Number.isInteger(lead)) break;
+        const cur = await call("GET", `/shops/${TIKTOK_SHOP}/products/${product}.json`);
+        if (cur.status !== 200) return NextResponse.json(cur);
+        const imgs = ((cur.data as any)?.images ?? []) as any[];
+        const groups = new Map<string, { variant_ids: number[]; imgs: any[] }>();
+        for (const i of imgs) {
+          if (!i.mockup_id || !Array.isArray(i.variant_ids)) continue;
+          const k = i.variant_ids.join(",");
+          if (!groups.has(k)) groups.set(k, { variant_ids: i.variant_ids, imgs: [] });
+          groups.get(k)!.imgs.push(i);
+        }
+        const list = [...groups.values()];
+        if (!list.some((g) => g.variant_ids.includes(lead))) {
+          return NextResponse.json({ status: 400, error: "no mockups for that variant" });
+        }
+        list.sort((a, b) => Number(b.variant_ids.includes(lead)) - Number(a.variant_ids.includes(lead)));
+        const rank = (i: any) => (i.position === "front" ? 0 : 1);
+        for (const g of list) g.imgs.sort((a, b) => rank(a) - rank(b));
+        const body = {
+          groups: list.map((g) => ({ variant_ids: g.variant_ids, mockup_ids: g.imgs.map((i) => i.mockup_id) })),
+          selected_mockups: list.flatMap((g) => g.imgs.map((i) => ({ id: i.mockup_id, src: i.src, type: "GENERATED" }))),
+        };
+        const r = await call("PATCH", `/shops/${TIKTOK_SHOP}/products/${product}/mockup-selection.json`, body);
+        return NextResponse.json({ status: r.status, product, groups: body.groups.length, data: r.data });
       }
 
       case "status": {
