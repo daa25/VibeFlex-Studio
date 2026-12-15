@@ -296,6 +296,42 @@ export async function GET(req: NextRequest) {
         return NextResponse.json({ status: r.status, product, data: r.data });
       }
 
+      case "log": {
+        // Read-only fulfillment log: one row per product in the TikTok-linked shop.
+        const list = await call("GET", `/shops/${TIKTOK_SHOP}/products.json?limit=50`);
+        const items = (((list.data as any)?.data ?? []) as any[]);
+        const prov = new Map<string, any>();
+        const rows: any[] = [];
+        for (const it of items) {
+          const pr = await call("GET", `/shops/${TIKTOK_SHOP}/products/${it.id}.json`);
+          const d = pr.data as any;
+          const key = `${d.blueprint_id}/${d.print_provider_id}`;
+          if (!prov.has(key)) {
+            const pp = await call("GET", `/catalog/blueprints/${d.blueprint_id}/print_providers/${d.print_provider_id}.json`);
+            const sh = await call("GET", `/catalog/blueprints/${d.blueprint_id}/print_providers/${d.print_provider_id}/shipping.json`);
+            const loc = (pp.data as any)?.location ?? {};
+            prov.set(key, {
+              provider: (pp.data as any)?.title ?? null,
+              location: [loc.city, loc.region, loc.country].filter(Boolean).join(", ") || null,
+              handling: (sh.data as any)?.handling_time ?? null,
+            });
+          }
+          const en = (d.variants ?? []).filter((v: any) => v.is_enabled);
+          rows.push({
+            id: d.id,
+            title: d.title,
+            created: d.created_at,
+            external: d.external?.id ?? null,
+            blueprint: d.blueprint_id,
+            provider_id: d.print_provider_id,
+            ...prov.get(key),
+            prices: [...new Set(en.map((v: any) => v.price))],
+            variants: en.map((v: any) => [v.sku, v.title, v.is_available ? 1 : 0]),
+          });
+        }
+        return NextResponse.json({ status: list.status, count: rows.length, rows });
+      }
+
       case "lead": {
         // Put one color's mockups first so it becomes the listing's main photo.
         const product = id(q.get("product"));
