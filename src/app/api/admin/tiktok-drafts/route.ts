@@ -119,6 +119,20 @@ export async function GET(req: NextRequest) {
       case "shops":
         return NextResponse.json(await call("GET", "/shops.json"));
 
+      case "catalog": {
+        // Read-only: blueprint names matching a search word, for picking new product types.
+        const term = (q.get("q") ?? "").toLowerCase().slice(0, 40);
+        const r = await call("GET", "/catalog/blueprints.json");
+        const list = ((r.data as any) ?? []) as any[];
+        return NextResponse.json({
+          status: r.status,
+          blueprints: list
+            .filter((b) => !term || `${b.title} ${b.brand} ${b.model}`.toLowerCase().includes(term))
+            .slice(0, 60)
+            .map((b) => [b.id, b.title, b.brand, b.model]),
+        });
+      }
+
       case "blueprint": {
         const bp = id(q.get("blueprint"));
         if (!bp) break;
