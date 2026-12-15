@@ -5,7 +5,8 @@
 //  - It can read shops, catalog blueprints/providers/variants and products,
 //    upload the approved artwork files, create draft products and adjust a
 //    draft's placement/prices/images. That is all.
-//  - It never publishes, never deletes, never touches orders.
+//  - It never deletes and never touches orders. It publishes only the 19
+//    approved drafts below, to the VibeFlex Sports TikTok shop, one at a time.
 //  - Every call needs ?token= matching TIKTOK_DRAFTS_TOKEN (constant-time).
 //
 // Actions:
@@ -17,6 +18,8 @@
 //  update&shop=ID&product=ID&spec=...     update an existing draft (no publish)
 //  product&shop=ID&product=ID             read one product
 //  mockup&url=URL                         stream one Printify mockup image
+//  publish&product=ID                     publish one approved draft to TikTok
+//  status&product=ID                      publish state of one approved product
 
 import { NextRequest, NextResponse } from "next/server";
 import { createDecipheriv, createHash, timingSafeEqual } from "node:crypto";
@@ -26,6 +29,29 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 const API = "https://api.printify.com/v1";
+const TIKTOK_SHOP = "22681616";
+// The 19 drafts Delbert approved for publishing on Dec 14, 2026.
+const APPROVED = new Set([
+  "6b1f7580806926d2f20b926c",
+  "6b1f75c61aa6d456680a12d1",
+  "6b1f75de1aa6d456680a12f4",
+  "6b1f7681f2e4c92ced0cb648",
+  "6b1f75f622670bcb7b02bc4b",
+  "6b1f74f6806926d2f20b91fa",
+  "6b1f7692f8422930b60d2011",
+  "6b1f76440cd1856ab808719e",
+  "6b1f76a4c1293ab3df044176",
+  "6b1f76b522670bcb7b02bd3b",
+  "6b1f76c00cd1856ab8087277",
+  "6b1f76d0c1293ab3df04423a",
+  "6b1f76ddc1293ab3df044265",
+  "6b1f76ee71c9e256d30fe361",
+  "6b1f76fcdc5a98834c03070f",
+  "6b1f770971c9e256d30fe3af",
+  "6b20710b7bb9d3cf99010911",
+  "6b20710d9c31bec6f504bb7e",
+  "6b20710f7a14ae396a021dac",
+]);
 const MOCKUP_HOSTS = ["images-api.printify.com", "images.printify.com"];
 
 function authorized(supplied: string | null): boolean {
@@ -222,6 +248,40 @@ export async function GET(req: NextRequest) {
             position: i.position,
             is_default: i.is_default,
           })),
+        });
+      }
+
+      case "publish": {
+        const product = id(q.get("product"));
+        if (!product || !APPROVED.has(product)) break;
+        const r = await call("POST", `/shops/${TIKTOK_SHOP}/products/${product}/publish.json`, {
+          title: true,
+          description: true,
+          images: true,
+          variants: true,
+          tags: true,
+          keyFeatures: true,
+          shipping_template: true,
+        });
+        return NextResponse.json({ status: r.status, product, data: r.data });
+      }
+
+      case "status": {
+        const product = id(q.get("product"));
+        if (!product || !APPROVED.has(product)) break;
+        const r = await call("GET", `/shops/${TIKTOK_SHOP}/products/${product}.json`);
+        const d = r.data as any;
+        if (r.status !== 200) return NextResponse.json(r);
+        return NextResponse.json({
+          status: r.status,
+          id: d.id,
+          title: d.title,
+          visible: d.visible,
+          is_locked: d.is_locked,
+          external: d.external ?? null,
+          publishing_status: d.publishing_status ?? null,
+          sales_channel_properties: d.sales_channel_properties ?? null,
+          updated_at: d.updated_at,
         });
       }
 
