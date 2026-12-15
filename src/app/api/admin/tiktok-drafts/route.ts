@@ -51,6 +51,9 @@ const APPROVED = new Set([
   "6b20710b7bb9d3cf99010911",
   "6b20710d9c31bec6f504bb7e",
   "6b20710f7a14ae396a021dac",
+,
+  // Dec 14: 8 more he approved in the thread
+  "6b209609d80b71ac36068cb1", "6b20960bed8b2e2598072fc7", "6b20960e7bb9d3cf990134c3", "6b2096517bb9d3cf99013522", "6b209654d80b71ac36068d00", "6b2096a8a03e89d119068f2d", "6b2096acd710c6f2470d5dbe", "6b2096b47bb9d3cf99013578"
 ]);
 const MOCKUP_HOSTS = ["images-api.printify.com", "images.printify.com"];
 
