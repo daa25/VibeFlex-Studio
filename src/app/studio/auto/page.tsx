@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AutoCreateClient } from "./auto-create-client";
+import { MerchizeClient } from "./merchize-client";
 
 export default function StudioAutoPage() {
   return (
@@ -8,13 +9,13 @@ export default function StudioAutoPage() {
         &larr; Back to Studio
       </Link>
       <h1 className="mt-2 text-2xl font-semibold text-slate-900">Upload once, get every fitting product</h1>
-      <p className="mt-2 text-sm text-slate-600">
-        Upload one piece of artwork. It gets placed on tee, hoodie, crewneck, tank and cap blanks pulled from
-        Printify&apos;s real live catalog, with AI-written titles/descriptions, and a matching Shopify draft product
-        for each — nothing published, nothing activated.
-      </p>
+      <p className="mt-2 text-sm text-slate-600">Build a complete collection from one design. Prepare Merchize products for TikTok first, or use the existing Printify/Shopify draft workflow.</p>
       <div className="mt-8">
-        <AutoCreateClient />
+        <MerchizeClient />
+        <details className="mt-8 rounded-xl border border-slate-200 p-4">
+          <summary className="cursor-pointer font-medium">Existing Printify → Shopify Draft workflow</summary>
+          <div className="mt-4"><AutoCreateClient /></div>
+        </details>
       </div>
     </main>
   );
