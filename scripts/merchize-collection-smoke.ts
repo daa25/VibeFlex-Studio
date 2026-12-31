@@ -1,6 +1,7 @@
 /** Only runs in private existing preview with writes off. Logs aggregate data, not secrets or raw responses. */
 import {MerchizeApi} from '../src/lib/merchize-api';
-import {loadLiveCatalog,planCollection} from '../src/lib/merchize-collection';
+import {GET as readback} from '../src/app/api/admin/merchize/readback/route';
+import {matchUncookedTee,loadLiveCatalog,planCollection} from '../src/lib/merchize-collection';
 const assets=[{name:'UNCOOKED 70x7',sha256:'ad00fbff351d105093dd5f9ac3f81508e481a1e51cf4504a64e420f19dce3a04',width:3600,height:3646,inkWidth:3560,inkHeight:3606,transparent:true},{name:'490 Gold',sha256:'d5f0e52b57c177e2ca7da566498054464d90110f1c531ef19c42914a87f7e142',width:1774,height:887,inkWidth:1774,inkHeight:887,transparent:true}];
 async function smoke(){
  if(process.env.VERCEL_ENV!=='preview'||process.env.VERCEL_GIT_COMMIT_REF!=='studio/merchize-native-preflight'||process.env.MERCHIZE_WRITE_ENABLED!=='false'){console.log('STUDIO_COLLECTION_SMOKE scope=SKIPPED');return;}
@@ -8,5 +9,17 @@ async function smoke(){
  const original=globalThis.fetch;let calls=0;const api=new MerchizeApi({base,token,fetch:async(url,init)=>{if(init.method!=='GET'||!url.startsWith(base.trim().replace(/\/$/,'')+'/product/catalog?'))throw Error('Read-only smoke allowlist');const res=await original(url,init);calls++;console.log('STUDIO_COLLECTION_SMOKE provider_http='+res.status);return res;}});
  const c=await loadLiveCatalog((q,p)=>api.readCatalog(q,p));const all=Object.values(c.models).flatMap(m=>m.variants),codes=all.filter(v=>v.colorHex&&v.sizeValue);console.log(`STUDIO_COLLECTION_SMOKE status=CATALOG_READ models=${Object.keys(c.models).length} variants=${all.length} exact_option_codes=${codes.length} calls=${calls} missing=${c.missingModels.join(',')||'none'}`);
  for(const art of assets){const p=planCollection(art,c,['Black']);console.log(`STUDIO_COLLECTION_SMOKE artwork=${art.name.replace(/ /g,'_')} plans=${p.length} actual_black_models=${p.filter(x=>x.variants.length>0).length} variant_candidates=${p.reduce((n,x)=>n+x.variants.length,0)} option_code_candidates=${p.reduce((n,x)=>n+x.apiReadyVariantCount,0)} target_ppi_pass=${p.filter(x=>x.effectivePPIAtTarget>=300).length} release=false`);}
+ const pass=process.env.STUDIO_ADMIN_PASSWORD?.trim();
+ const user=process.env.STUDIO_ADMIN_USER?.trim()||'vibeflex';
+ if(!pass)return;
+ try{
+  const authorization='Basic '+Buffer.from(user+':'+pass).toString('base64');
+  const res=await readback(new Request('https://studio.invalid/api/admin/merchize/readback?product=uncooked',{headers:{authorization}}));
+  if(!res.ok)throw Error();
+  const comparison=matchUncookedTee(c,await res.json());
+  const selected=c.models['3001US']?.variants.filter(v=>comparison.rows.some(row=>row.sku===v.sku))??[];
+  const coded=selected.filter(v=>v.colorHex&&v.sizeValue).length;
+  console.log(`STUDIO_TEE_CHECK native=${comparison.rows.length} matched=${comparison.matched} coded=${coded} colors=${new Set(selected.map(v=>v.color)).size} release=false`);
+ }catch{console.log('STUDIO_TEE_CHECK status=UNVERIFIED release=false');}
 }
 smoke().catch(()=>{console.log('STUDIO_COLLECTION_SMOKE status=CATALOG_READ_FAILED release=false');});
