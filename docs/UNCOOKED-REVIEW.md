@@ -28,3 +28,9 @@ The supplied screenshot reports rejection for missing documentation. The current
 | Incident response | No operational evidence established by these tests. | Identify the responsible contact, approved response procedure and latest exercise record if requested. |
 
 Have the responsible owner verify each claim against the deployed app before resubmission. Record the review outcome and shop authorization separately.
+
+## VibeFlex Sports destination
+
+The pilot uses 59bf48-92.myshopify.com (Shop 70370590958). The Shopify TikTok publication is 131482222830. Do not use the retired 490 storefront. The preview build checks the domain before calling Shopify and reports the authenticated shop and channel separately. A Shopify publication does not establish TikTok Seller Center approval, inventory synchronization or fulfillment routing.
+
+The existing crew neck draft 9785144377582 has 12 seller variants. Do not equate them to the 11 native Merchize variants by title or position. Require an explicit SKU mapping and review prices and images before release.

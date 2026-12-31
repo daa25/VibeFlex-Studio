@@ -11,7 +11,19 @@ async function check() {
   const { shop } = await adminGraphql<{shop:{id:string;myshopifyDomain:string}}>(
     'query VerifyDestination { shop { id myshopifyDomain } }'
   );
-  console.log(shop.id === VFS_SHOP_ID && shop.myshopifyDomain === VFS_DOMAIN
-    ? 'VFS_CHECK domain=MATCH admin=VERIFIED' : 'VFS_CHECK domain=MATCH admin=MISMATCH');
+  if (shop.id !== VFS_SHOP_ID || shop.myshopifyDomain !== VFS_DOMAIN) {
+    console.log('VFS_CHECK domain=MATCH admin=MISMATCH');
+    return;
+  }
+  console.log('VFS_CHECK domain=MATCH admin=VERIFIED');
+  try {
+    const result = await adminGraphql<{publication:{catalog:{title:string}}}>(
+      'query VerifyChannel { publication(id:"gid://shopify/Publication/131482222830"){ catalog { title } } }'
+    );
+    console.log(result.publication?.catalog?.title?.endsWith(' for TikTok')
+      ? 'VFS_CHANNEL shopify=VERIFIED' : 'VFS_CHANNEL shopify=UNVERIFIED');
+  } catch {
+    console.log('VFS_CHANNEL shopify=UNVERIFIED');
+  }
 }
 check().catch(() => console.log('VFS_CHECK domain=MATCH admin=UNVERIFIED'));
