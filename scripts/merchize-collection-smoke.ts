@@ -8,6 +8,11 @@ async function smoke(){
  const base=process.env.MERCHIZE_API_BASE_URL,token=process.env.MERCHIZE_API_TOKEN;if(!base||!token){console.log('STUDIO_COLLECTION_SMOKE status=CONFIG_MISSING');return;}
  const original=globalThis.fetch;let calls=0;const api=new MerchizeApi({base,token,fetch:async(url,init)=>{if(init.method!=='GET'||!url.startsWith(base.trim().replace(/\/$/,'')+'/product/catalog?'))throw Error('Read-only smoke allowlist');const res=await original(url,init);calls++;console.log('STUDIO_COLLECTION_SMOKE provider_http='+res.status);return res;}});
  const c=await loadLiveCatalog((q,p)=>api.readCatalog(q,p));const all=Object.values(c.models).flatMap(m=>m.variants),codes=all.filter(v=>v.colorHex&&v.sizeValue);console.log(`STUDIO_COLLECTION_SMOKE status=CATALOG_READ models=${Object.keys(c.models).length} variants=${all.length} exact_option_codes=${codes.length} calls=${calls} missing=${c.missingModels.join(',')||'none'}`);
+ const xl=c.models["3001US"]?.variants.filter(v=>v.size.toUpperCase()==="XL")??[];
+ for(const color of ["Black","Royal","Royal Blue","True Royal","Cream","Natural","Soft Cream"]){
+  const rows=xl.filter(v=>v.color.toLowerCase()===color.toLowerCase());
+  console.log("XL_CHECK "+color+" matches="+rows.length+" coded="+rows.filter(v=>v.colorHex&&v.sizeValue).length);
+ }
  for(const art of assets){const p=planCollection(art,c,['Black']);console.log(`STUDIO_COLLECTION_SMOKE artwork=${art.name.replace(/ /g,'_')} plans=${p.length} actual_black_models=${p.filter(x=>x.variants.length>0).length} variant_candidates=${p.reduce((n,x)=>n+x.variants.length,0)} option_code_candidates=${p.reduce((n,x)=>n+x.apiReadyVariantCount,0)} target_ppi_pass=${p.filter(x=>x.effectivePPIAtTarget>=300).length} release=false`);}
  const pass=process.env.STUDIO_ADMIN_PASSWORD?.trim();
  const user=process.env.STUDIO_ADMIN_USER?.trim()||'vibeflex';
