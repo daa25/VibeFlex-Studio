@@ -21,7 +21,8 @@ export async function loadLiveCatalog(read:(search:string,page:number)=>Promise<
    for(const item of arr(p.variants)){const v=obj(item),sku=str(v.sku),aa=arr(v.attributes).map(obj),color=aa.find(a=>['color','colour'].includes(str(a.type||a.name).toLowerCase())),size=aa.find(a=>str(a.type||a.name).toLowerCase()==='size'),colorName=str(color?.value_text),sizeName=str(size?.value_text);
     if(!sku||!colorName||!sizeName||colorName.length>=30||sizeName.length>=30)continue;
     const pair=colorName.toLowerCase()+'\0'+sizeName.toLowerCase(); if(skus.has(sku)||pairs.has(pair)){ambiguous=true;break;} skus.add(sku);pairs.add(pair);
-    const colorCode=str(color?.value_code),sizeCode=str(size?.value_code);
+    // Live catalog encodes color name in value_code; color_code is its authoritative hex.
+    const colorCode=str(color?.color_code),sizeCode=str(size?.value_code);
     const tierCosts=arr(v.tiers).map(obj).flatMap(t=>{const price=num(t.price),name=str(t.name);return name&&price!==null&&price>0?[{name,price}]:[]});
     const distinct=new Set(tierCosts.map(t=>t.price)); const baseCostUSD=distinct.size===1?tierCosts[0]!.price:null;
     const us=arr(v.shipping_prices).map(obj).filter(x=>str(x.to_zone).toUpperCase()==='US'&&/^(all|US|USA|United States)$/i.test(str(x.to_country))).map(x=>num(x.first_item));
