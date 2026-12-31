@@ -87,6 +87,12 @@ export function imageOperation(variantId:string,file:{bytes:Uint8Array;name:stri
   if(!['image/png','image/jpeg'].includes(file.mime)||file.bytes.byteLength===0||file.bytes.byteLength>30_000_000)throw Error('PNG/JPEG image under 30 MB required');
   return {path:'/product/variants/'+id(variantId)+'/image',body:null,file:{field:'images',bytes:file.bytes,name:label(file.name,200),mime:file.mime}};
 }
+/** Shared artwork is documented as a binary front field, not a public URL.
+ * Applied-artwork verification remains a separate required step. */
+export function sharedArtworkOperation(productId:string,file:{bytes:Uint8Array;name:string;mime:string}):Operation{
+  if(!['image/png','image/jpeg'].includes(file.mime)||file.bytes.byteLength===0||file.bytes.byteLength>30_000_000)throw Error('PNG/JPEG artwork under 30 MB required');
+  return {path:'/artwork/artworks?'+new URLSearchParams({product_id:id(productId)}),body:null,file:{field:'front',bytes:file.bytes,name:label(file.name,200),mime:file.mime}};
+}
 export class MerchizeApi {
   private readonly base:string;
   private readonly token:string;
@@ -132,6 +138,10 @@ export class MerchizeApi {
     const expected=items.reduce((n,i)=>n+i.variant_ids.length,0);
     return {productId,requested:expected,accepted:data.succeeded,invalidItems:list(data.invalid_items).length,importerIds:list(data.importers).map(x=>id(row(x)._id)),status:'IMPORT_QUEUED_VERIFY_IN_DESIGNER' as const,artworkVerified:false,release:false};
   }
+  async uploadSharedArtwork(productId:string,file:{bytes:Uint8Array;name:string;mime:string},approval:Approval){
+    await this.write(sharedArtworkOperation(productId,file),approval);
+    return {productId,status:'UPLOAD_ACKNOWLEDGED_REVIEW_REQUIRED' as const,artworkVerified:false,release:false};
+  }
   async uploadVariantImage(variantId:string,file:{bytes:Uint8Array;name:string;mime:string},approval:Approval){
     await this.write(imageOperation(variantId,file),approval);
     return {variantId,status:'UPLOAD_ACKNOWLEDGED_REVIEW_REQUIRED' as const,imageVerified:false,release:false};
@@ -156,3 +166,4 @@ export function reconcileVariantReadback(productId:string,expected:ProductBody,a
   const exact=actual.length===expected.variants.length&&matched.length===expected.variants.length&&!mismatches.length;
   return {productId,expected:expected.variants.length,read:actual.length,matched,mismatches,exact,sellerSkuVerified:false,artworkVerified:false,inventoryVerified:false,fulfillmentVerified:false,tiktokVerified:false,release:false};
 }
+
