@@ -56,7 +56,28 @@ export function planCollection(art:Artwork,c:LiveCatalog,colors?:readonly string
   const source=c.models[p.model], exact=source?.variants.filter(v=>p.variants.some(x=>x.sku===v.sku))??[];
   // A plan may have thousands of catalog possibilities, but only real selections are exportable.
   const eligible=exact.filter(v=>v.colorHex&&v.sizeValue);
+  const missingCodes=exact.filter(v=>!v.colorHex||!v.sizeValue).map(v=>v.sku);
+  if(missingCodes.length)p.holds.push('Missing provider color or size codes for '+missingCodes.length+' selected SKUs. Batch creation blocked.');
   const name=art.name.trim().slice(0,120);const label=MODELS.find(m=>m[0]===p.model)![1];
-  return {...p,title:`${name} | ${label}`,description:`${name} by VibeFlex Sports. ${label} featuring the original ${name} artwork. Choose your available color and size. Made to order.`,tags:[name,label,'VibeFlex Sports','490 Movement','made to order'],exactVariantCount:exact.length,apiReadyVariantCount:eligible.length,sourceTitle:source?.title??null,approval:{artwork:false,pricing:false,mockups:false,shipping:false,channel:false},release:false as const};
+  return {...p,missingCodes,title:`${name} | ${label}`,description:`${name} by VibeFlex Sports. ${label} featuring the original ${name} artwork. Choose your available color and size. Made to order.`,tags:[name,label,'VibeFlex Sports','490 Movement','made to order'],exactVariantCount:exact.length,apiReadyVariantCount:eligible.length,sourceTitle:source?.title??null,approval:{artwork:false,pricing:false,mockups:false,shipping:false,channel:false},release:false as const};
  });
+}
+
+// Read-only cross-check for the existing pilot tee. Never infer options from SKU suffixes.
+export function matchUncookedTee(c:LiveCatalog, response:unknown){
+ const data=obj(response);
+ const variants=arr(data.variants);
+ if(data.product!=='uncooked'||data.status!=='VARIANTS_READ_ONLY'||data.exactSupplierSkus!==true||
+    data.productId!=='6b33ba8af0afce4369c55f0b'||variants.length!==11)
+   throw Error('Existing UNCOOKED product could not be verified');
+ const seen=new Set<string>();
+ const rows=variants.map(raw=>{
+   const sku=str(obj(raw).supplierSku);
+   if(!sku||seen.has(sku))throw Error('Missing or duplicate native SKU');
+   seen.add(sku);
+   const matches=c.models['3001US']?.variants.filter(v=>v.sku===sku)??[];
+   const match=matches.length===1?matches[0]:undefined;
+   return {sku,color:match?.color??null,size:match?.size??null};
+ });
+ return {productId:data.productId,rows,matched:rows.filter(r=>r.color&&r.size).length,release:false};
 }
