@@ -1,3 +1,4 @@
+import { singleTeePackage } from './tee-shipping';
 import { MODELS, makePlans, type Artwork, type Catalog } from './merchize-preflight';
 
 // Publicly documented GET /product/catalog is the sole source of blank variants.
@@ -59,7 +60,7 @@ export function planCollection(art:Artwork,c:LiveCatalog,colors?:readonly string
   const missingCodes=exact.filter(v=>!v.colorHex||!v.sizeValue).map(v=>v.sku);
   if(missingCodes.length)p.holds.push('Missing provider color or size codes for '+missingCodes.length+' selected SKUs. Batch creation blocked.');
   const name=art.name.trim().slice(0,120);const label=MODELS.find(m=>m[0]===p.model)![1];
-  return {...p,missingCodes,title:`${name} | ${label}`,description:`${name} by VibeFlex Sports. ${label} featuring the original ${name} artwork. Choose your available color and size. Made to order.`,tags:[name,label,'VibeFlex Sports','490 Movement','made to order'],exactVariantCount:exact.length,apiReadyVariantCount:eligible.length,sourceTitle:source?.title??null,approval:{artwork:false,pricing:false,mockups:false,shipping:false,channel:false},release:false as const};
+  return {...p,variants:p.variants.map(v=>({...v,singleTikTokPackage:singleTeePackage(p.model,v.size)})),missingCodes,title:`${name} | ${label}`,description:`${name} by VibeFlex Sports. ${label} featuring the original ${name} artwork. Choose your available color and size. Made to order.`,tags:[name,label,'VibeFlex Sports','490 Movement','made to order'],exactVariantCount:exact.length,apiReadyVariantCount:eligible.length,sourceTitle:source?.title??null,approval:{artwork:false,pricing:false,mockups:false,shipping:false,channel:false},release:false as const};
  });
 }
 
