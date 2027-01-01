@@ -1,0 +1,85 @@
+[
+  {
+    "n": 14,
+    "name": "#UNCOOKED 70×7 Silver",
+    "color": "True Royal",
+    "sha256": "b8a764a8cf144f6dd70114f95f618c0436275a87278ae12548559f2512331120",
+    "width": 4500,
+    "height": 4435,
+    "inkWidth": 4238,
+    "inkHeight": 4224,
+    "transparent": true
+  },
+  {
+    "n": 15,
+    "name": "490 Varsity Gold",
+    "color": "Black",
+    "sha256": "38f4666885c0dc7d2bb6d6d80ced95d28eebee65e89a0263a7e6ebe0e37fd2a1",
+    "width": 4500,
+    "height": 3275,
+    "inkWidth": 4286,
+    "inkHeight": 3073,
+    "transparent": true
+  },
+  {
+    "n": 16,
+    "name": "Iron Sharpens Iron",
+    "color": "Soft Cream",
+    "sha256": "7130aa007a58c7f30dd1608bf6812155149232901195cc57d179cc23bea176ae",
+    "width": 4500,
+    "height": 5668,
+    "inkWidth": 4328,
+    "inkHeight": 5492,
+    "transparent": true
+  },
+  {
+    "n": 17,
+    "name": "Armor of God • Prayer Unit",
+    "color": "Black",
+    "sha256": "78f092b687d7f89140e71a0021dc9d61a68f9e51aa7d92d9536758c61f4e64fd",
+    "width": 4500,
+    "height": 6447,
+    "inkWidth": 4370,
+    "inkHeight": 6318,
+    "transparent": true
+  },
+  {
+    "n": 18,
+    "name": "Faith Script Vertical",
+    "color": "Soft Cream",
+    "sha256": "ac49d7d9681a0d71047cadd9974d0c9f2951ddc0b25e4e6cd519e784f24a7706",
+    "width": 2645,
+    "height": 4800,
+    "inkWidth": 2468,
+    "inkHeight": 4594,
+    "transparent": true,
+    "placement": {
+      "side": "front",
+      "alignment": "center",
+      "collarToInkIn": 3,
+      "inkHeightIn": 14
+    }
+  },
+  {
+    "n": 19,
+    "name": "CHSN • Chosen Not Forgotten",
+    "color": "Black",
+    "sha256": "a6edde4942820cf29bf4a27ff7d595a910c08e611e871eacdbcb5ea29ee12a52",
+    "width": 4500,
+    "height": 2297,
+    "inkWidth": 4197,
+    "inkHeight": 2147,
+    "transparent": true
+  },
+  {
+    "n": 20,
+    "name": "4GVN • Forgiven to Win",
+    "color": "Black",
+    "sha256": "9c7be3fcc0ea68dcf80374f72588e7a235e7a2d616a58a8716bc13e42b07f3d2",
+    "width": 4500,
+    "height": 2120,
+    "inkWidth": 4359,
+    "inkHeight": 1939,
+    "transparent": true
+  }
+]

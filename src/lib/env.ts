@@ -9,6 +9,16 @@ function read(name: string): string | undefined {
   return value && value.trim() !== "" ? value.trim() : undefined;
 }
 
+export const VFS_DOMAIN = "59bf48-92.myshopify.com";
+export const VFS_SHOP_ID = "gid://shopify/Shop/70370590958";
+
+function shopDomain() {
+  const domain = read("SHOPIFY_SHOP_DOMAIN");
+  if (read("VERCEL_GIT_COMMIT_REF") === "studio/merchize-native-preflight" &&
+      domain !== VFS_DOMAIN) return undefined;
+  return domain;
+}
+
 export const env = {
   databaseUrl: () => read("DATABASE_URL"),
 
@@ -17,7 +27,7 @@ export const env = {
   supabaseServiceRoleKey: () => read("SUPABASE_SERVICE_ROLE_KEY"),
   supabaseBucket: () => read("SUPABASE_STORAGE_BUCKET") ?? "vibeflex-artwork",
 
-  shopDomain: () => read("SHOPIFY_SHOP_DOMAIN"),
+  shopDomain,
   shopifyAdminToken: () => read("SHOPIFY_ADMIN_API_ACCESS_TOKEN"),
   // OAuth / Shopify-managed installation alternative to a static admin token.
   shopifyClientId: () => read("SHOPIFY_CLIENT_ID"),

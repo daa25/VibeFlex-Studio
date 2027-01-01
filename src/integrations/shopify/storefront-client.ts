@@ -9,7 +9,8 @@
 // or editing copy in Shopify Admin (or via the Studio) shows up on the
 // storefront immediately, with zero frontend code changes or redeploys.
 
-const SHOPIFY_STOREFRONT_DOMAIN = process.env.SHOPIFY_SHOP_DOMAIN as string;
+import { env } from "@/lib/env";
+const SHOPIFY_STOREFRONT_DOMAIN = env.shopDomain();
 const SHOPIFY_STOREFRONT_TOKEN = process.env.SHOPIFY_STOREFRONT_ACCESS_TOKEN as string;
 const SHOPIFY_STOREFRONT_API_VERSION =
   process.env.SHOPIFY_STOREFRONT_API_VERSION ?? "2025-01";

@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  outputFileTracingIncludes: { '/api/admin/merchize/drop20': ['./media/drop20/*.bin'] },
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "*.supabase.co" },
