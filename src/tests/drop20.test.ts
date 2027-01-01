@@ -16,6 +16,6 @@ test('artwork stays private and rejects invalid ids',async()=>{
  vi.stubEnv('VERCEL_GIT_COMMIT_REF','studio/merchize-native-preflight');
  vi.stubEnv('STUDIO_ADMIN_USER','test');
  expect((await GET(req)).status).toBe(401);
- const invalid=new Request('https://studio.invalid/?id=21',{headers:{authorization:'Basic '+btoa('test:fixture')}});
+ const invalid=new Request('https://studio.invalid/?id=22',{headers:{authorization:'Basic '+btoa('test:fixture')}});
  expect((await GET(invalid)).status).toBe(404);
 });

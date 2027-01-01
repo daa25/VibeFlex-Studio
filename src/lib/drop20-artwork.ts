@@ -1,10 +1,11 @@
+import compression from './faith-compression.json';
 import { createDecipheriv, createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import designs from './drop20.json';
 
 export async function getDropArtwork(n:number) {
-  const design = designs.find(row=>row.n===n);
+  const design = n===compression.n ? compression : designs.find(row=>row.n===n);
   const key = process.env.STUDIO_DROP20_KEY?.trim();
   if (!design || !key || !/^[a-f0-9]{64}$/.test(key)) throw Error('Artwork unavailable');
   const data = await readFile(join(process.cwd(),'media','drop20',design.n+'.bin'));
