@@ -1,0 +1,79 @@
+[
+  {
+    "n": 14,
+    "name": "#UNCOOKED 70×7 Silver",
+    "color": "True Royal",
+    "sha256": "e1e9ad3bd60d926a578e89f2257530979b1656b10d9baa15607df863de0feca0",
+    "width": 4200,
+    "height": 4139,
+    "inkWidth": 3955,
+    "inkHeight": 3943,
+    "transparent": true
+  },
+  {
+    "n": 15,
+    "name": "490 Varsity Gold",
+    "color": "Black",
+    "sha256": "4d1504a31e3c3547b6c30e5a42552e46a944832a705f5d1beb1a551aa35f72fb",
+    "width": 4200,
+    "height": 3057,
+    "inkWidth": 4000,
+    "inkHeight": 2868,
+    "transparent": true
+  },
+  {
+    "n": 16,
+    "name": "Iron Sharpens Iron",
+    "color": "Soft Cream",
+    "sha256": "d6d43715ccac00100d8ae17dc344eea2303fae77eb4062bb3a6aa8dc3bc102ff",
+    "width": 4200,
+    "height": 5290,
+    "inkWidth": 4040,
+    "inkHeight": 5126,
+    "transparent": true
+  },
+  {
+    "n": 17,
+    "name": "Armor of God • Prayer Unit",
+    "color": "Black",
+    "sha256": "1f8592b2c014299fa937f4697cb1af0c5e54ce7802eec2a5fa6757b341e2d467",
+    "width": 4200,
+    "height": 6098,
+    "inkWidth": 4080,
+    "inkHeight": 5897,
+    "transparent": true
+  },
+  {
+    "n": 18,
+    "name": "Faith Script",
+    "color": "Soft Cream",
+    "sha256": "efb686110109c03c8f884530bcf656a0c08a26850e9a16cab94fc3d6f11fcdf7",
+    "width": 4200,
+    "height": 2314,
+    "inkWidth": 4021,
+    "inkHeight": 2159,
+    "transparent": true
+  },
+  {
+    "n": 19,
+    "name": "CHSN • Chosen Not Forgotten",
+    "color": "Black",
+    "sha256": "fee7c7c05acecbdeca7238a9f57f2a65baca0d706172d49a00a01dc382ae6c72",
+    "width": 4200,
+    "height": 2144,
+    "inkWidth": 3878,
+    "inkHeight": 2004,
+    "transparent": true
+  },
+  {
+    "n": 20,
+    "name": "4GVN • Forgiven to Win",
+    "color": "Black",
+    "sha256": "9d131eefecdb076fccae43b89a0c24ecc02715d3feca73d5ac5d3027f33af7fb",
+    "width": 4200,
+    "height": 2019,
+    "inkWidth": 4067,
+    "inkHeight": 1810,
+    "transparent": true
+  }
+]

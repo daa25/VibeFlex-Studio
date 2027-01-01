@@ -1,4 +1,6 @@
 /** Only runs in private existing preview with writes off. Logs aggregate data, not secrets or raw responses. */
+import { getDropArtwork } from '../src/lib/drop20';
+import designs from '../src/lib/drop20.json';
 import {MerchizeApi} from '../src/lib/merchize-api';
 import {GET as readback} from '../src/app/api/admin/merchize/readback/route';
 import {matchUncookedTee,loadLiveCatalog,planCollection} from '../src/lib/merchize-collection';
@@ -14,6 +16,13 @@ async function smoke(){
   console.log("XL_CHECK "+color+" matches="+rows.length+" coded="+rows.filter(v=>v.colorHex&&v.sizeValue).length);
  }
  for(const art of assets){const p=planCollection(art,c,['Black']);console.log(`STUDIO_COLLECTION_SMOKE artwork=${art.name.replace(/ /g,'_')} plans=${p.length} actual_black_models=${p.filter(x=>x.variants.length>0).length} variant_candidates=${p.reduce((n,x)=>n+x.variants.length,0)} option_code_candidates=${p.reduce((n,x)=>n+x.apiReadyVariantCount,0)} target_ppi_pass=${p.filter(x=>x.effectivePPIAtTarget>=300).length} release=false`);}
+ for(const d of designs){
+  try {
+   await getDropArtwork(d.n);
+   const tee=planCollection(d,c,[d.color]).find(p=>p.model==='3001US')!;
+   console.log('DROP20 verified='+d.n+' rows='+tee.variants.length+' coded='+tee.apiReadyVariantCount+' ppi='+tee.effectivePPIAtTarget+' release=false');
+  }catch{console.log('DROP20 unavailable='+d.n);}
+ }
  const pass=process.env.STUDIO_ADMIN_PASSWORD?.trim();
  const user=process.env.STUDIO_ADMIN_USER?.trim()||'vibeflex';
  if(!pass)return;
