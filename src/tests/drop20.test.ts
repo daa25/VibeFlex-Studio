@@ -5,7 +5,7 @@ afterEach(()=>vi.unstubAllEnvs());
 test('only the seven additional artworks are in this drop',()=>{
  expect(designs.map(d=>d.n)).toEqual([14,15,16,17,18,19,20]);
  expect(new Set(designs.map(d=>d.sha256)).size).toBe(7);
- expect(designs.every(d=>d.transparent&&d.width===4500&&d.height*d.width<40000000)).toBe(true);
+ expect(designs.every(d=>d.transparent&&(d.n===18 ? d.height===4800 && d.width<d.height : d.width===4500)&&d.height*d.width<40000000)).toBe(true);
 });
 test('artwork stays private and rejects invalid ids',async()=>{
  const req=new Request('https://studio.invalid/?id=14');

@@ -45,14 +45,20 @@
   },
   {
     "n": 18,
-    "name": "Faith Script",
+    "name": "Faith Script Vertical",
     "color": "Soft Cream",
-    "sha256": "a8b32abeb2b75f241e7ddbd04001c74d286e386c5b6eddec229a38f45ec9494e",
-    "width": 4500,
-    "height": 2479,
-    "inkWidth": 4307,
-    "inkHeight": 2313,
-    "transparent": true
+    "sha256": "ac49d7d9681a0d71047cadd9974d0c9f2951ddc0b25e4e6cd519e784f24a7706",
+    "width": 2645,
+    "height": 4800,
+    "inkWidth": 2468,
+    "inkHeight": 4594,
+    "transparent": true,
+    "placement": {
+      "side": "front",
+      "alignment": "center",
+      "collarToInkIn": 3,
+      "inkHeightIn": 14
+    }
   },
   {
     "n": 19,

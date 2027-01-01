@@ -1,5 +1,5 @@
 import { timingSafeEqual } from 'node:crypto';
-import { getDropArtwork } from '@/lib/drop20';
+import { getDropArtwork } from '@/lib/drop20-artwork';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 export async function GET(request:Request){

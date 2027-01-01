@@ -1,5 +1,5 @@
 /** Only runs in private existing preview with writes off. Logs aggregate data, not secrets or raw responses. */
-import { getDropArtwork } from '../src/lib/drop20';
+import { getDropArtwork } from '../src/lib/drop20-artwork';
 import designs from '../src/lib/drop20.json';
 import {MerchizeApi} from '../src/lib/merchize-api';
 import {GET as readback} from '../src/app/api/admin/merchize/readback/route';
