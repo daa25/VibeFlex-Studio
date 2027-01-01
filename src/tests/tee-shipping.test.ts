@@ -29,3 +29,17 @@ test('Built Different checks the product, color and every SKU before attaching s
   variants[0]!.color='Black';
   expect(()=>reviewTee(c,key,data)).toThrow();
 });
+
+import { matchLineup } from '../lib/launch-match';
+test('launch links are unique and never substitute a different model or color', () => {
+  const catalog:LiveCatalog = {schema:'studio-live-catalog-v1', checkedAt:'now', missingModels:[],
+    models:{'3001US':{title:'Tee', variants:[{
+      sku:'fixture', color:'Natural', colorHex:'#ffffcc', size:'M', sizeValue:'m',
+      tierCosts:[], baseCostUSD:null, usFirstItemShippingUSD:null, availability:'UNVERIFIED'
+    }]}}, release:false};
+  const rows=matchLineup(catalog);
+  expect(new Set(rows.map(r=>r.shopifyAdmin)).size).toBe(21);
+  expect(rows.every(r=>r.shopifyAdmin.startsWith('https://admin.shopify.com/store/59bf48-92/products/')&&!r.release)).toBe(true);
+  expect(rows.find(r=>r.n===13)?.options[0]?.singleTikTokPackage?.weightOz).toBe(5.07);
+  for (const n of [1,12,14,18,21]) expect(rows.find(r=>r.n===n)?.options).toEqual([]);
+});

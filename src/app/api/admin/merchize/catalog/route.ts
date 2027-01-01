@@ -1,3 +1,4 @@
+import { matchLineup } from '@/lib/launch-match';
 import {timingSafeEqual} from 'node:crypto';
 import {MerchizeApi} from '@/lib/merchize-api';
 import {loadLiveCatalog} from '@/lib/merchize-collection';
@@ -12,5 +13,6 @@ export async function GET(req:Request){
  if(process.env.VERCEL_ENV!=='preview'||process.env.VERCEL_GIT_COMMIT_REF!=='studio/merchize-native-preflight'||process.env.MERCHIZE_WRITE_ENABLED!=='false')return Response.json({status:'PREVIEW_READ_ONLY_REQUIRED',release:false},{status:403,headers});
  const base=process.env.MERCHIZE_API_BASE_URL?.trim(),token=process.env.MERCHIZE_API_TOKEN?.trim();
  if(!base||!token)return Response.json({status:'MERCHIZE_NOT_CONFIGURED',release:false},{status:503,headers});
- try{const api=new MerchizeApi({base,token});const catalog=await loadLiveCatalog((search,page)=>api.readCatalog(search,page));return Response.json(catalog,{headers});}catch{return Response.json({status:'CATALOG_READ_FAILED',release:false},{status:502,headers})}
+ try{const api=new MerchizeApi({base,token});const catalog=await loadLiveCatalog((search,page)=>api.readCatalog(search,page));const review=new URL(req.url).searchParams.get('review')==='launch';
+    return Response.json(review?{...catalog,lineup:matchLineup(catalog)}:catalog,{headers});}catch{return Response.json({status:'CATALOG_READ_FAILED',release:false},{status:502,headers})}
 }

@@ -1,3 +1,4 @@
+import { matchLineup } from '../src/lib/launch-match';
 import { tees, reviewTee, type Tee } from '../src/lib/tee-shipping';
 /** Only runs in private existing preview with writes off. Logs aggregate data, not secrets or raw responses. */
 import { getDropArtwork } from '../src/lib/drop20-artwork';
@@ -11,6 +12,10 @@ async function smoke(){
  const base=process.env.MERCHIZE_API_BASE_URL,token=process.env.MERCHIZE_API_TOKEN;if(!base||!token){console.log('STUDIO_COLLECTION_SMOKE status=CONFIG_MISSING');return;}
  const original=globalThis.fetch;let calls=0;const api=new MerchizeApi({base,token,fetch:async(url,init)=>{if(init.method!=='GET'||!url.startsWith(base.trim().replace(/\/$/,'')+'/product/catalog?'))throw Error('Read-only smoke allowlist');const res=await original(url,init);calls++;console.log('STUDIO_COLLECTION_SMOKE provider_http='+res.status);return res;}});
  const c=await loadLiveCatalog((q,p)=>api.readCatalog(q,p));const all=Object.values(c.models).flatMap(m=>m.variants),codes=all.filter(v=>v.colorHex&&v.sizeValue);console.log(`STUDIO_COLLECTION_SMOKE status=CATALOG_READ models=${Object.keys(c.models).length} variants=${all.length} exact_option_codes=${codes.length} calls=${calls} missing=${c.missingModels.join(',')||'none'}`);
+ for (const row of matchLineup(c).filter(r=>r.n<14 && r.model)) {
+   const sizes=['XS','S','M','L','XL','2XL','3XL','4XL','5XL'].filter(size=>row.options.some(v=>v.size===size));
+   console.log('LINEUP n='+row.n+' sizes='+sizes.join(',')+' coded='+row.options.length+' missing='+row.missingCodes+' release=false');
+ }
  const xl=c.models["3001US"]?.variants.filter(v=>v.size.toUpperCase()==="XL")??[];
  for(const color of ["Black","Royal","Royal Blue","True Royal","Cream","Natural","Soft Cream"]){
   const rows=xl.filter(v=>v.color.toLowerCase()===color.toLowerCase());

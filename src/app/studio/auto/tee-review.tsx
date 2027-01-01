@@ -4,20 +4,27 @@ import { useState } from 'react';
 import { reviewTee, tees, type Tee } from '@/lib/tee-shipping';
 import type { LiveCatalog } from '@/lib/merchize-collection';
 
+import type { matchLineup } from '@/lib/launch-match';
+
+type Lineup = ReturnType<typeof matchLineup>;
 type Check = ReturnType<typeof reviewTee>;
 const products = Object.keys(tees) as Tee[];
 
 export function TeeReview() {
+  const [lineup, setLineup] = useState<Lineup>([]);
   const [results, setResults] = useState<Partial<Record<Tee, Check>>>({});
   const [status, setStatus] = useState<'idle' | 'busy' | 'error' | 'done'>('idle');
 
   async function refresh() {
     setStatus('busy');
     setResults({});
+    setLineup([]);
     try {
-      const response = await fetch('/api/admin/merchize/catalog', { cache: 'no-store' });
+      const response = await fetch('/api/admin/merchize/catalog?review=launch', { cache: 'no-store' });
       if (!response.ok) throw Error();
-      const catalog: LiveCatalog = await response.json();
+      const catalog: LiveCatalog & { lineup: Lineup } = await response.json();
+      if (!Array.isArray(catalog.lineup)) throw Error();
+      setLineup(catalog.lineup);
       const checks = await Promise.allSettled(products.map(async key => {
         const r = await fetch('/api/admin/merchize/readback?product=' + key, { cache: 'no-store' });
         if (!r.ok) throw Error();
@@ -59,6 +66,22 @@ export function TeeReview() {
         </div>;
       })}
     </div>
+    {lineup.length > 0 && <details className="rounded bg-slate-50 p-3">
+      <summary className="cursor-pointer font-semibold">Shopify · 20 launch products + Faith compression</summary>
+      <p className="py-2 text-xs">Open any product in Shopify. Listed sizes are catalog candidates in the exact color. Stock, artwork assignment and publication still need verification.</p>
+      {lineup.map(item => <div key={item.id} className="border-t py-2">
+        <a className="font-medium text-blue-800 hover:underline" target="_blank" rel="noreferrer" href={item.shopifyAdmin}>
+          {item.n}. {item.title} ↗
+        </a>
+        {item.n === 12 ? <p>Existing listing · check current fulfillment</p> :
+          <p>{item.color} · {item.model ?? 'Model pending'} · {item.options.length ? item.options.map(v=>v.size).join(' / ') : 'No exact options verified'}</p>}
+        {item.missingCodes > 0 && <p>Missing option codes for {item.missingCodes} variants</p>}
+      </div>)}
+      <a download="VibeFlex-private-catalog-match.json" className="text-blue-800 underline"
+        href={'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify({lineup, existingTees:results, release:false},null,2))}>
+        Download private SKU and shipping review
+      </a>
+    </details>}
     <p>Price check covers base cost and one label only. Confirm fees, retail prices, stock and warehouse selection in Merchize. Check listing approval in <a href="https://seller-us.tiktok.com/product/manage?shop_region=US" target="_blank" rel="noreferrer" className="text-blue-800 underline">Seller Center ↗</a>.</p>
   </section>;
 }
